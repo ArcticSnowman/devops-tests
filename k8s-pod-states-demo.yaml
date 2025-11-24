@@ -1,0 +1,141 @@
+---
+# Deployment with Running pods - healthy application
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: running-pods
+  labels:
+    app: running-demo
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: running-demo
+  template:
+    metadata:
+      labels:
+        app: running-demo
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:alpine
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "50m"
+          limits:
+            memory: "128Mi"
+            cpu: "100m"
+
+---
+# Deployment with CrashLoopBackOff pods - container that exits immediately
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crashloop-pods
+  labels:
+    app: crashloop-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: crashloop-demo
+  template:
+    metadata:
+      labels:
+        app: crashloop-demo
+    spec:
+      containers:
+      - name: crash-container
+        image: busybox:latest
+        command: ["sh", "-c", "echo 'Crashing...'; exit 1"]
+        resources:
+          requests:
+            memory: "32Mi"
+            cpu: "50m"
+
+---
+# Deployment with Pending pods - impossible resource requirements
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pending-pods
+  labels:
+    app: pending-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pending-demo
+  template:
+    metadata:
+      labels:
+        app: pending-demo
+    spec:
+      containers:
+      - name: pending-container
+        image: nginx:alpine
+        resources:
+          requests:
+            memory: "500Gi"  # Unrealistic memory requirement
+            cpu: "1000"      # Unrealistic CPU requirement
+          limits:
+            memory: "500Gi"
+            cpu: "1000"
+
+---
+# Alternative Pending scenario - Non-existent node selector
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pending-pods-nodesel
+  labels:
+    app: pending-nodesel-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pending-nodesel-demo
+  template:
+    metadata:
+      labels:
+        app: pending-nodesel-demo
+    spec:
+      nodeSelector:
+        nonexistent-label: "true"  # No node will match this
+      containers:
+      - name: nginx
+        image: nginx:alpine
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "50m"
+
+---
+# Another CrashLoopBackOff scenario - invalid command
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crashloop-invalid-cmd
+  labels:
+    app: crashloop-invalid-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: crashloop-invalid-demo
+  template:
+    metadata:
+      labels:
+        app: crashloop-invalid-demo
+    spec:
+      containers:
+      - name: invalid-command
+        image: alpine:latest
+        command: ["/nonexistent/command"]
+        resources:
+          requests:
+            memory: "32Mi"
+            cpu: "50m"
